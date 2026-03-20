@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendaAI — Seu agente de vendas no WhatsApp</title>
+  <meta name="description" content="Agente de IA que vende pelo WhatsApp 24h, gera QR Code Pix e confirma pagamento automaticamente. Enquanto você dorme, seu agente vende." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080909;
+      --bg2: #0e1012;
+      --bg3: #141618;
+      --bg4: #1a1d20;
+      --border: #1e2226;
+      --border2: #252b30;
+      --accent: #b8f94e;
+      --accent2: #96d93a;
+      --accent-dim: rgba(184,249,78,0.08);
+      --accent-glow: rgba(184,249,78,0.15);
+      --text: #eef0f6;
+      --text2: #8b90a0;
+      --text3: #4a5060;
+      --danger: #f45b5b;
+      --warn: #f5a623;
+      --info: #4e9cf9;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(184,249,78,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(184,249,78,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      background: rgba(8,9,9,0.8);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-logo-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 16px;
+      color: #080909;
+    }
+
+    .nav-logo-text {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-cta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-ghost {
+      color: var(--text2);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .btn-ghost:hover { color: var(--text); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #080909;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent2);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(184,249,78,0.3);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── SECTIONS ── */
+    section {
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 40px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 120px 40px 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(184,249,78,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border: 1px solid rgba(184,249,78,0.3);
+      border-radius: 100px;
+      background: rgba(184,249,78,0.06);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(44px, 6vw, 80px);
+      line-height: 1.05;
+      letter-spacing: -2px;
+      color: var(--text);
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .hero-title em {
+      font-style: normal;
+      color: var(--accent);
+      position: relative;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text2);
+      max-width: 560px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .hero-actions .btn-primary {
+      padding: 14px 28px;
+      font-size: 15px;
+    }
+
+    .hero-actions .btn-secondary {
+      padding: 14px 24px;
+      font-size: 15px;
+    }
+
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 60px;
+      padding-top: 40px;
+      border-top: 1px solid var(--border);
+      animation: fadeUp 0.6s 0.4s ease both;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 28px;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .hero-stat-label {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── CHAT MOCKUP ── */
+    .chat-mockup {
+      margin: 0 auto;
+      margin-top: 80px;
+      max-width: 380px;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(184,249,78,0.05);
+      animation: fadeUp 0.8s 0.5s ease both;
+      position: relative;
+      z-index: 1;
+    }
+
+    .chat-header {
+      padding: 14px 16px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 14px;
+      color: #080909;
+      flex-shrink: 0;
+    }
+
+    .chat-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .chat-status {
+      font-size: 11px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chat-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .chat-messages {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #0a0f0a;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      opacity: 0;
+    }
+
+    .msg-user {
+      background: #1a3a1a;
+      border: 1px solid #1e4a1e;
+      color: #c8f0c8;
+      align-self: flex-end;
+      border-radius: 14px 14px 4px 14px;
+      animation: msgIn 0.3s ease forwards;
+    }
+
+    .msg-agent {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      align-self: flex-start;
+      border-radius: 14px 14px 14px 4px;
+      animation: msgIn 0.3s ease forwards;
+    }
+
+    .msg-pix {
+      background: linear-gradient(135deg, #0d1f0d, #0a1a0a);
+      border: 1px solid rgba(184,249,78,0.3);
+      color: var(--text);
+      align-self: flex-start;
+      border-radius: 14px;
+      padding: 14px;
+      max-width: 90%;
+      animation: msgIn 0.3s ease forwards;
+    }
+
+    .msg-pix-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .msg-pix-amount {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .msg-pix-qr {
+      width: 100%;
+      height: 80px;
+      background: white;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      font-size: 10px;
+      color: #333;
+      letter-spacing: 1px;
+    }
+
+    .msg-confirmed {
+      background: linear-gradient(135deg, #0d2a0d, #0a1f0a);
+      border: 1px solid rgba(184,249,78,0.4);
+      color: var(--accent);
+      align-self: flex-start;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      max-width: 90%;
+      animation: msgIn 0.3s ease forwards;
+    }
+
+    .msg-delay-1 { animation-delay: 0.8s; }
+    .msg-delay-2 { animation-delay: 1.4s; }
+    .msg-delay-3 { animation-delay: 2.0s; }
+    .msg-delay-4 { animation-delay: 2.6s; }
+    .msg-delay-5 { animation-delay: 3.2s; }
+
+    /* ── HOW IT WORKS ── */
+    .how {
+      padding: 100px 0;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(32px, 4vw, 48px);
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      font-size: 17px;
+      color: var(--text2);
+      max-width: 500px;
+      line-height: 1.7;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 60px;
+      background: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .step {
+      background: var(--bg2);
+      padding: 40px 32px;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .step:hover { background: var(--bg3); }
+
+    .step-number {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 48px;
+      color: rgba(184,249,78,0.1);
+      line-height: 1;
+      margin-bottom: 20px;
+      letter-spacing: -2px;
+    }
+
+    .step-icon {
+      font-size: 28px;
+      margin-bottom: 14px;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .step-connector {
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #080909;
+      font-weight: 700;
+      z-index: 2;
+    }
+
+    /* ── FEATURES ── */
+    .features {
+      padding: 100px 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 60px;
+    }
+
+    .feature-card {
+      background: var(--bg2);
+      padding: 32px 28px;
+      transition: background 0.2s;
+    }
+
+    .feature-card:hover { background: var(--bg3); }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(184,249,78,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .feature-desc {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    /* ── DIFFERENTIALS ── */
+    .diff {
+      padding: 100px 0;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+      margin-top: 60px;
+    }
+
+    .diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .diff-item {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 20px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s;
+    }
+
+    .diff-item:hover { border-color: rgba(184,249,78,0.2); }
+
+    .diff-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      border: 1px solid rgba(184,249,78,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .diff-text strong {
+      display: block;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .diff-text span {
+      font-size: 13px;
+      color: var(--text2);
+    }
+
+    .diff-compare {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .compare-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      padding: 16px 20px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .compare-header span:last-child { color: var(--accent); text-align: center; }
+    .compare-header span:nth-child(2) { text-align: center; }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      align-items: center;
+    }
+
+    .compare-row:last-child { border-bottom: none; }
+    .compare-row span:nth-child(2) { text-align: center; color: var(--danger); }
+    .compare-row span:nth-child(3) { text-align: center; color: var(--accent); font-weight: 600; }
+    .compare-row span:first-child { color: var(--text2); }
+
+    /* ── PRICING ── */
+    .pricing {
+      padding: 100px 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 60px;
+    }
+
+    .plan-card {
+      background: var(--bg2);
+      padding: 32px 24px;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .plan-card:hover { background: var(--bg3); }
+
+    .plan-card.featured {
+      background: var(--bg3);
+      border: 2px solid rgba(184,249,78,0.3);
+      margin: -1px;
+      border-radius: 2px;
+    }
+
+    .plan-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      background: var(--accent);
+      color: #080909;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 100px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    .plan-soon {
+      display: inline-block;
+      padding: 3px 10px;
+      background: var(--bg4);
+      color: var(--text3);
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 100px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border2);
+    }
+
+    .plan-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .plan-price {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 36px;
+      color: var(--text);
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .plan-price span {
+      font-size: 16px;
+      color: var(--text2);
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .plan-desc {
+      font-size: 12px;
+      color: var(--text3);
+      margin-bottom: 24px;
+    }
+
+    .plan-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .plan-features li {
+      font-size: 13px;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .plan-features li::before {
+      content: '✓';
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .plan-features li.disabled {
+      color: var(--text3);
+      text-decoration: line-through;
+    }
+
+    .plan-features li.disabled::before { color: var(--text3); content: '×'; }
+
+    /* ── TESTIMONIALS / QUOTE ── */
+    .quote {
+      padding: 100px 0;
+      text-align: center;
+    }
+
+    .quote-text {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(24px, 3vw, 36px);
+      letter-spacing: -1px;
+      line-height: 1.3;
+      color: var(--text);
+      max-width: 700px;
+      margin: 0 auto 24px;
+    }
+
+    .quote-text em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .quote-sub {
+      font-size: 15px;
+      color: var(--text2);
+    }
+
+    /* ── CTA FINAL ── */
+    .cta-final {
+      padding: 100px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-glow {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(184,249,78,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-final-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(36px, 5vw, 64px);
+      letter-spacing: -2px;
+      line-height: 1.05;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .cta-final-sub {
+      font-size: 18px;
+      color: var(--text2);
+      margin-bottom: 40px;
+    }
+
+    .cta-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cta-actions .btn-primary {
+      padding: 16px 32px;
+      font-size: 16px;
+    }
+
+    .cta-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 40px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-text {
+      font-size: 13px;
+      color: var(--text3);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-links a {
+      font-size: 13px;
+      color: var(--text3);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--text2); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      .nav-cta .btn-ghost { display: none; }
+      .container { padding: 0 20px; }
+      .hero { padding: 100px 20px 60px; }
+      .steps { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .diff-grid { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr 1fr; }
+      .hero-stats { gap: 24px; }
+      footer { flex-direction: column; text-align: center; }
+    }
+
+    @media (max-width: 480px) {
+      .pricing-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="/" class="nav-logo">
+      <div class="nav-logo-mark">V</div>
+      <span class="nav-logo-text">VendaAI</span>
+    </a>
+    <div class="nav-cta">
+      <a href="https://app.vendaai.io" class="btn-ghost">Entrar</a>
+      <a href="https://app.vendaai.io" class="btn-primary">Começar grátis →</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div style="position:relative;z-index:1;width:100%;max-width:800px;">
+      <div class="hero-badge">
+        <span></span>
+        Agente de IA para WhatsApp
+      </div>
+      <h1 class="hero-title">
+        Enquanto você dorme,<br />
+        seu agente <em>vende</em>.
+      </h1>
+      <p class="hero-sub">
+        Agente de IA que responde clientes, apresenta seu catálogo e gera o QR Code Pix automaticamente. Do primeiro "oi" ao pagamento confirmado — sem você tocar no celular.
+      </p>
+      <div class="hero-actions">
+        <a href="https://app.vendaai.io" class="btn-primary">Testar grátis por 7 dias →</a>
+        <a href="#como-funciona" class="btn-secondary">Ver como funciona</a>
+      </div>
+
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-value">24/7</div>
+          <div class="hero-stat-label">Atendimento automático</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border)"></div>
+        <div>
+          <div class="hero-stat-value">30s</div>
+          <div class="hero-stat-label">Para conectar o WhatsApp</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border)"></div>
+        <div>
+          <div class="hero-stat-value">R$47</div>
+          <div class="hero-stat-label">Por mês, tudo incluso</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border)"></div>
+        <div>
+          <div class="hero-stat-value">0</div>
+          <div class="hero-stat-label">Conhecimento técnico</div>
+        </div>
+      </div>
+
+      <!-- CHAT MOCKUP -->
+      <div class="chat-mockup" style="animation:float 4s 1s ease-in-out infinite;">
+        <div class="chat-header">
+          <div class="chat-avatar">L</div>
+          <div>
+            <div class="chat-name">Luna — Agente VendaAI</div>
+            <div class="chat-status">Respondendo automaticamente</div>
+          </div>
+        </div>
+        <div class="chat-messages">
+          <div class="msg msg-user msg-delay-1">Oi! Quero saber sobre seus serviços 👋</div>
+          <div class="msg msg-agent msg-delay-2">Olá! 😊 Aqui na loja trabalhamos com serviços digitais de alta qualidade. Temos pacotes a partir de R$10. Qual te interessa?</div>
+          <div class="msg msg-user msg-delay-3">Quero o pacote de R$30!</div>
+          <div class="msg msg-pix msg-delay-4">
+            <div class="msg-pix-title">💳 QR Code Pix gerado!</div>
+            <div class="msg-pix-amount">R$ 30,00</div>
+            <div class="msg-pix-qr">█▀▀▀▀█ ▄▄ ▄ █▀▀▀▀█<br/>█ ███ █ ▄█▄ █ ███ █<br/>▀▀▀▀▀▀▀ █ █ ▀▀▀▀▀▀▀</div>
+            <div style="font-size:11px;color:var(--text2)">Escaneie com o app do seu banco</div>
+          </div>
+          <div class="msg msg-confirmed msg-delay-5">✅ Pagamento confirmado! Obrigado pela compra! 🚀</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="como-funciona">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">— Como funciona</div>
+        <h2 class="section-title">Configure em 3 passos.<br />Venda para sempre.</h2>
+        <p class="section-sub">Sem conhecimento técnico. Sem API da Meta. Sem burocracia.</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step">
+          <div class="step-number">01</div>
+          <div class="step-icon">📦</div>
+          <div class="step-title">Cadastre seus produtos</div>
+          <div class="step-desc">Adicione nome, descrição e preços. O agente aprende tudo automaticamente e sabe exatamente o que responder.</div>
+          <div class="step-connector">→</div>
+        </div>
+        <div class="step">
+          <div class="step-number">02</div>
+          <div class="step-icon">📱</div>
+          <div class="step-title">Conecte o WhatsApp</div>
+          <div class="step-desc">Escaneie o QR Code com seu celular. Em 30 segundos seu agente já está ativo respondendo clientes.</div>
+          <div class="step-connector">→</div>
+        </div>
+        <div class="step">
+          <div class="step-number">03</div>
+          <div class="step-icon">💰</div>
+          <div class="step-title">Receba em Pix automático</div>
+          <div class="step-desc">Conecte sua conta do Mercado Pago. O agente gera o QR Code e confirma o pagamento sozinho.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="funcionalidades">
+    <div class="container">
+      <div class="reveal" style="text-align:center;margin-bottom:0">
+        <div class="section-label" style="justify-content:center">— Funcionalidades</div>
+        <h2 class="section-title" style="text-align:center">Tudo que você precisa.<br/>Nada que você não precisa.</h2>
+      </div>
+      <div class="features-grid reveal">
+        <div class="feature-card">
+          <div class="feature-icon">🤖</div>
+          <div class="feature-title">Agente com IA real</div>
+          <div class="feature-desc">Powered by Claude — o mesmo modelo de IA que grandes empresas usam. Responde naturalmente, entende contexto e conduz vendas.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💳</div>
+          <div class="feature-title">Pix automático</div>
+          <div class="feature-desc">Único no mercado com QR Code Pix gerado pelo próprio agente. O dinheiro vai direto para sua conta do Mercado Pago.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <div class="feature-title">Dashboard de pedidos</div>
+          <div class="feature-desc">Veja em tempo real todas as vendas, pagamentos confirmados e conversas. Saiba exatamente quanto está ganhando.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🖼️</div>
+          <div class="feature-title">Mídia automática</div>
+          <div class="feature-desc">Cadastre imagens e áudios nos produtos. O agente envia automaticamente quando o cliente pergunta sobre um item.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💬</div>
+          <div class="feature-title">Inbox completo</div>
+          <div class="feature-desc">Acompanhe todas as conversas em tempo real. Filtre por estágio — Triagem, Venda ou Suporte — e nunca perca um cliente.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">Sem API oficial</div>
+          <div class="feature-desc">Conecta com QR Code em 30 segundos. Sem aprovação da Meta, sem burocracia, sem esperar dias para começar.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIFFERENTIALS -->
+  <section class="diff">
+    <div class="container">
+      <div class="diff-grid">
+        <div class="reveal">
+          <div class="section-label">— Por que VendaAI</div>
+          <h2 class="section-title">Feito para quem vende pelo WhatsApp.</h2>
+          <p class="section-sub" style="margin-bottom:32px">Os outros automatizam o atendimento. A gente automatiza a venda — do primeiro contato ao Pix confirmado.</p>
+          <div class="diff-list">
+            <div class="diff-item">
+              <div class="diff-check">✓</div>
+              <div class="diff-text">
+                <strong>Único com Pix automático integrado</strong>
+                <span>Nenhum concorrente fecha a venda dentro do WhatsApp. O agente gera o QR Code e confirma o pagamento sozinho.</span>
+              </div>
+            </div>
+            <div class="diff-item">
+              <div class="diff-check">✓</div>
+              <div class="diff-text">
+                <strong>Sem burocracia de API oficial</strong>
+                <span>WATI, SleekFlow e outros exigem aprovação da Meta que leva dias. Aqui você conecta com QR Code em 30 segundos.</span>
+              </div>
+            </div>
+            <div class="diff-item">
+              <div class="diff-check">✓</div>
+              <div class="diff-text">
+                <strong>Preço justo para o pequeno lojista</strong>
+                <span>Concorrentes cobram R$180–R$300/mês. O VendaAI começa em R$47/mês com tudo incluso.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="diff-compare">
+            <div class="compare-header">
+              <span>Recurso</span>
+              <span>Concorrentes</span>
+              <span>VendaAI</span>
+            </div>
+            <div class="compare-row">
+              <span>Pix automático</span>
+              <span>✗</span>
+              <span>✓</span>
+            </div>
+            <div class="compare-row">
+              <span>Sem API oficial</span>
+              <span>✗</span>
+              <span>✓</span>
+            </div>
+            <div class="compare-row">
+              <span>IA generativa real</span>
+              <span>✗</span>
+              <span>✓</span>
+            </div>
+            <div class="compare-row">
+              <span>Configuração simples</span>
+              <span>✗</span>
+              <span>✓</span>
+            </div>
+            <div class="compare-row">
+              <span>Dashboard de pedidos</span>
+              <span>✗</span>
+              <span>✓</span>
+            </div>
+            <div class="compare-row">
+              <span>Preço entrada</span>
+              <span style="color:var(--text2)">R$180+</span>
+              <span>R$47</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="pricing" id="planos">
+    <div class="container">
+      <div class="reveal" style="text-align:center">
+        <div class="section-label" style="justify-content:center">— Planos</div>
+        <h2 class="section-title" style="text-align:center">Simples e transparente.</h2>
+        <p class="section-sub" style="text-align:center;margin:0 auto">Sem cobrança por mensagem. Sem surpresas no final do mês.</p>
+      </div>
+      <div class="pricing-grid reveal">
+        <div class="plan-card">
+          <div class="plan-badge" style="background:var(--bg4);color:var(--text3);border:1px solid var(--border2)">Free</div>
+          <div class="plan-name">Grátis</div>
+          <div class="plan-price">R$0</div>
+          <div class="plan-desc">Para testar sem risco</div>
+          <ul class="plan-features">
+            <li>100 mensagens/mês</li>
+            <li>1 agente</li>
+            <li>1 WhatsApp</li>
+            <li>Catálogo de produtos</li>
+            <li class="disabled">Pix automático</li>
+            <li class="disabled">Dashboard de pedidos</li>
+          </ul>
+          <a href="https://app.vendaai.io" class="btn-secondary" style="width:100%;justify-content:center">Começar grátis</a>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-badge">Mais popular</div>
+          <div class="plan-name">Standard</div>
+          <div class="plan-price">R$47<span>/mês</span></div>
+          <div class="plan-desc">Para quem quer vender de verdade</div>
+          <ul class="plan-features">
+            <li>1.000 mensagens/mês</li>
+            <li>1 agente</li>
+            <li>1 WhatsApp</li>
+            <li>Catálogo de produtos</li>
+            <li>Pix automático</li>
+            <li>Dashboard de pedidos</li>
+          </ul>
+          <a href="https://app.vendaai.io" class="btn-primary" style="width:100%;justify-content:center">Assinar Standard →</a>
+        </div>
+        <div class="plan-card" style="opacity:0.6">
+          <div class="plan-soon">Em breve</div>
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">R$97<span>/mês</span></div>
+          <div class="plan-desc">Para negócios em crescimento</div>
+          <ul class="plan-features">
+            <li>3.000 mensagens/mês</li>
+            <li>3 agentes</li>
+            <li>3 WhatsApp</li>
+            <li>Tudo do Standard</li>
+            <li>Disparos em massa</li>
+            <li>Suporte prioritário</li>
+          </ul>
+          <button class="btn-secondary" style="width:100%;justify-content:center;opacity:0.5;cursor:not-allowed">Em breve</button>
+        </div>
+        <div class="plan-card" style="opacity:0.6">
+          <div class="plan-soon">Em breve</div>
+          <div class="plan-name">Business</div>
+          <div class="plan-price">R$197<span>/mês</span></div>
+          <div class="plan-desc">Para operações maiores</div>
+          <ul class="plan-features">
+            <li>8.000 mensagens/mês</li>
+            <li>6 agentes</li>
+            <li>6 WhatsApp</li>
+            <li>Tudo do Pro</li>
+            <li>Integração Shopify</li>
+            <li>API de integração</li>
+          </ul>
+          <button class="btn-secondary" style="width:100%;justify-content:center;opacity:0.5;cursor:not-allowed">Em breve</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUOTE -->
+  <section class="quote reveal">
+    <div class="container">
+      <p class="quote-text">"Eles automatizam o atendimento.<br /><em>A gente automatiza a venda.</em>"</p>
+      <p class="quote-sub">Do primeiro "oi" ao Pix confirmado — sem você fazer nada.</p>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="cta-final">
+    <div class="cta-glow"></div>
+    <div style="position:relative;z-index:1" class="reveal">
+      <h2 class="cta-final-title">Pare de perder venda<br />enquanto dorme.</h2>
+      <p class="cta-final-sub">Configure em 5 minutos. Comece a vender hoje.</p>
+      <div class="cta-actions">
+        <a href="https://app.vendaai.io" class="btn-primary">Criar conta grátis →</a>
+      </div>
+      <p class="cta-note">Grátis para começar · Sem cartão de crédito · Cancele quando quiser</p>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      <div class="nav-logo-mark" style="width:24px;height:24px;font-size:12px">V</div>
+      <span class="footer-text">© 2026 VendaAI · vendaai.io</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://app.vendaai.io">Entrar</a>
+      <a href="https://app.vendaai.io">Cadastrar</a>
+      <a href="mailto:contato@vendaai.io">Contato</a>
+    </div>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(el => {
+        if (el.isIntersecting) {
+          el.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Smooth scroll
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
+</body>
+</html>
